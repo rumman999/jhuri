@@ -37,7 +37,7 @@ export function SalesChart({ d7, d30, labels }: { d7: Array<{ date: string; tota
             <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval={range === 7 ? 0 : 4} />
             <YAxis tickLine={false} axisLine={false} fontSize={11} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
             <Tooltip formatter={(v) => [`৳${groupLakh(Number(v))}`, labels.sales]} labelFormatter={(l) => String(l)} cursor={{ fill: "#f3efe8" }} />
-            <Bar dataKey="total" fill="#14532D" radius={[3, 3, 0, 0]} maxBarSize={28} />
+            <Bar isAnimationActive={false} dataKey="total" fill="#14532D" radius={[3, 3, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
       </div>

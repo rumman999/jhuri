@@ -139,7 +139,7 @@ export function OrderView({ initial, compact, onChange, demoRef }: {
           </label>
         </div>
       )}
-      {msg && (
+      {msg && !(msg.tone === "ok" && !waiting) && (
         <p role="status" className={`rounded-md p-3 text-sm ${msg.tone === "ok" ? "bg-st-emerald-bg text-st-emerald" : msg.tone === "warn" ? "bg-st-amber-bg text-st-amber" : "bg-muted"}`}>{msg.text}</p>
       )}
       {!waiting && o.payments.some((p) => p.status === "verified") && (

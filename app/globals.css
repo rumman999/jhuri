@@ -116,7 +116,7 @@
   }
   :lang(bn) body,
   .font-bangla {
-    font-family: var(--font-bangla);
+    font-family: var(--font-hind), var(--font-inter), sans-serif;
   }
   h1,
   h2,

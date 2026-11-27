@@ -57,9 +57,9 @@ describe("LLM router", () => {
     expect(res.ok).toBe(false);
   });
   it("vision is Gemini-only", async () => {
-    const call = vi.fn(async () => { throw new ProviderError("http", "500"); });
+    const call = vi.fn(async (_k: ApiKey) => { throw new ProviderError("http", "500"); });
     await createRouter({ ...base, store: memStore(), call }).run({ task: "vision", shopId: null, system: "s", prompt: "p" });
-    expect(call.mock.calls.every(([k]) => (k as ApiKey).provider === "gemini")).toBe(true);
+    expect(call.mock.calls.every(([k]) => k.provider === "gemini")).toBe(true);
   });
   it("respects the per-shop daily cap", async () => {
     const store = memStore();

@@ -19,8 +19,8 @@ export const viewport: Viewport = { themeColor: "#14532D", width: "device-width"
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale}>
-      <body className={`${inter.variable} ${hind.variable} min-h-dvh antialiased`}>
+    <html lang={locale} className={`${inter.variable} ${hind.variable}`}>
+      <body className="min-h-dvh antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <Toaster position="top-center" richColors />
       </body>

@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jhuri · ঝুড়ি
 
-## Getting Started
+**Your shop's AI helper for Facebook and WhatsApp selling.** Jhuri turns chats from Facebook comments, Messenger and WhatsApp into orders that are paid, packed, shipped and tracked — for Bangladeshi home-based sellers. AI handles language; code handles money and stock; the seller stays in control.
 
-First, run the development server:
+> Channels (Facebook, Messenger, WhatsApp), wallets (bKash, Nagad) and couriers (Pathao, Steadfast, RedX) run on typed adapters over a simulator that follows each platform's rules. Live APIs are swap-in; no live integration is claimed.
+
+## Try it
+
+| Route | What |
+|---|---|
+| `/demo-user` | Split-screen demo: customer's WhatsApp ↔ Rina's app, with a step bar. Works with AI providers switched off. |
+| `/app` | Seller app (Today, Inbox, Orders, Products, Payments, Approvals, Post Studio, Live, Customers, Resellers, Settings) |
+| `/o/[token]` | Customer's private order page: pay by TrxID or screenshot, track, export/delete data |
+| `/admin`, `/demo-admin` | Platform console: shops, roles, AI monitor, approvals, demo reset |
+| `/audit` | Audit log + AI decision log, filterable, CSV |
+| `/architecture`, `/data`, `/security` | Diagrams, data dictionary, STRIDE, RLS, responsible-AI policy |
+| `/presentation`, `/pitchdeck`, `/docs`, `/prompt` | Walkthrough, pitch, guides, the master prompt |
+
+Demo accounts (public by design): `rina@demo.jhuri.app`, `staff@demo.jhuri.app`, `reseller@demo.jhuri.app`, `admin@demo.jhuri.app` — password `jhuri-demo-2026` (or `DEMO_PASSWORD`).
+
+## How it works
+
+- **Extraction pipeline:** Bangla digits → Latin; regex for phones (`^\+8801[3-9]\d{8}$`) and TrxIDs; phones/TrxIDs/house numbers replaced with tokens; one structured LLM call (Zod-validated); tokens restored on our server; confidence computed from checks (code exists, variant in stock, phone valid, district known). Rule-based extractor when every provider fails.
+- **LLM router** (`lib/ai/router.ts`): 9-key pool across Gemini, Groq and OpenRouter; task-based provider order; least-used healthy key; next key/provider on 429, >8 s timeout or invalid output; per-key circuit breaker, usage counters and per-shop daily cap stored in Postgres (`rate_limits`). Key aliases are logged, never keys.
+- **Deterministic services:** atomic stock reservation, payment matching (exact TrxID + amount auto-verifies; mismatch/duplicate → Approvals), courier choice by zone/fee/past delivery rate, transparent risk score.
+- **Tenancy:** every business table has `shop_id`; RLS on every table; requests run as `authenticated` with JWT claims, exactly as Supabase evaluates RLS. Audit log is append-only by trigger.
+- **Knowledge base:** global + shop docs; embeddings precomputed (`supabase/seed/embeddings.json`); hybrid search = pgvector + `simple` full-text + trigram, filtered by shop.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # add LLM keys + model IDs
+npm run dev                  # no Supabase? an embedded PGlite DB boots with the same migrations + seed in .data/
+npm test                     # Vitest: unit + integration (in-memory DB, providers mocked)
+npx playwright test          # e2e against http://localhost:3100 (E2E_BASE_URL to override)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### With Supabase
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx supabase link --project-ref <ref>
+npx supabase db push          # applies supabase/migrations
+# create a private Storage bucket named "uploads"
+npm run seed                  # auth users via service role + demo data
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Deploy (Vercel)
 
-## Learn More
+```bash
+vercel link
+for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_DB_URL \
+  GEMINI_API_KEY_1 GEMINI_API_KEY_2 GEMINI_API_KEY_3 GEMINI_MODEL GEMINI_EMBED_MODEL \
+  GROQ_API_KEY_1 GROQ_API_KEY_2 GROQ_API_KEY_3 GROQ_MODEL \
+  OPENROUTER_API_KEY_1 OPENROUTER_API_KEY_2 OPENROUTER_API_KEY_3 OPENROUTER_MODEL DEMO_MODE SESSION_SECRET CRON_SECRET; do
+  vercel env add $k production < <(grep "^$k=" .env.local | cut -d= -f2-); done
+vercel --prod
+```
 
-To learn more about Next.js, take a look at the following resources:
+Without Supabase variables the deployment runs on in-memory PGlite (seeded at cold start): fine for a demo, not durable.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Repository map
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+app/                 routes (seller app under app/app, public pages, API routes)
+components/jhuri/    product components (receipt cards, extraction panel, order view, slides, mermaid)
+lib/ai/              providers + router        lib/agents/   prompts, Message/Reply/Vision/Content/Insights agents
+lib/domain/          pure logic (phone, redaction, rules extractor, decisions)
+lib/services/        orders, payments, shipping, channels, timers
+lib/db/              postgres.js (Supabase) or PGlite backend, RLS-scoped transactions
+supabase/migrations  schema, RLS, functions     lib/seed/  deterministic demo seed + KB
+tests/, e2e/         Vitest and Playwright       docs/      DECISIONS.md, MASTER_PROMPT.md
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `docs/DECISIONS.md` for every default chosen during the build.
