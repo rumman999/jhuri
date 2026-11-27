@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, Check, ChevronRight, FastForward, Megaphone, Play, RotateCcw, Send, ShieldAlert, Truck } from "lucide-react";
 import { toast } from "sonner";
-import { bookShipmentAction, draftPostAction, fastForwardAction, orderSnapshotAction, setAiOffAction } from "@/app/app/actions";
+import { bookShipmentAction, draftPostAction, fastForwardAction, orderSnapshotAction } from "@/app/app/actions";
 import { Logo, Pill, StatusBadge } from "@/components/jhuri/brand";
 import { LangToggle } from "@/components/jhuri/client-bits";
 import { ExtractionPanel, type CreatedOrder, type ExtractionControls, type VariantOption } from "@/components/jhuri/extraction-panel";
@@ -50,7 +50,7 @@ export function DemoClient({ demoOn, variants, sr12ProductId }: { demoOn: boolea
     setOrder(null); setSnap(null); setPhoneOrder(null); setPost(null); setMsgs([]); setExtracted(false); setMismatch(null); setDraft(DEMO_SCRIPT.message);
     await api("/api/demo/session", { who: "rina" });
     const s = await api<{ conversationId: string }>("/api/demo/start", {});
-    await setAiOffAction(aiOff);
+    await api("/api/demo/ai", { off: aiOff });
     setConv(s.conversationId);
     setReady(true);
   }, [aiOff]);
@@ -161,7 +161,7 @@ export function DemoClient({ demoOn, variants, sr12ProductId }: { demoOn: boolea
           <div className="flex items-center gap-3"><Logo /><Pill tone="amber">{t("title")}</Pill></div>
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={aiOff} onCheckedChange={async (v: boolean) => { setAiOff(v); await setAiOffAction(v); toast.info(v ? "LLM providers off — rule-based fallbacks only" : "LLM providers on"); }} />
+              <Switch checked={aiOff} disabled={!ready} onCheckedChange={async (v: boolean) => { setAiOff(v); await api("/api/demo/ai", { off: v }); toast.info(v ? "LLM providers off — rule-based fallbacks only" : "LLM providers on"); }} />
               {t("aiOff")}
             </label>
             <LangToggle />

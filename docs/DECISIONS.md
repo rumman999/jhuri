@@ -18,3 +18,8 @@ Defaults chosen while building Jhuri without stopping to ask. Newest last.
 | 12 | `orders_count` on customers counts delivered orders; risk "first order" = no delivered orders yet. | Consistent definition across seed and services. |
 | 13 | CSP uses a per-request nonce + `strict-dynamic` for scripts; `style-src 'unsafe-inline'`. | Next.js applies the nonce to its scripts; Recharts/Mermaid/next-font inject inline styles (documented on /security). |
 | 14 | PGlite transactions are serialised with an explicit queue and the backend is a `globalThis` singleton. | Next dev loads modules in several bundles; two PGlite instances on one data dir crashed (`ArrayBuffer is not detachable`). |
+| 15 | The database boots in `instrumentation.ts` (Node runtime only), never inside a render. | Initialising PGlite inside a React Server Component render crashed (`ArrayBuffer is not detachable`). |
+| 16 | The demo's "AI providers off" switch is a demo-only API route setting an HttpOnly cookie, honoured only for demo shops. | Lets judges prove the rule fallbacks without a session race; real tenants are unaffected. |
+| 17 | Each demo run creates a fresh scripted WhatsApp conversation and "rewinds" the scripted bKash receipt (CK72HZ9QW4). | The screenshot's TrxID is fixed; without the rewind the second run would correctly be flagged as a duplicate. |
+| 18 | Vercel deployment and Supabase setup were not performed. | No Supabase credentials, no Docker for local Supabase, and the Vercel CLI requires interactive login. Exact steps are in README → Deploy. |
+| 19 | react-hook-form and TanStack Table are installed but forms/tables use plain controlled inputs and semantic tables. | Small forms and lists did not need them; noted rather than added for show. |

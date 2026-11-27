@@ -1,26 +1,12 @@
 import "server-only";
-import { z } from "zod";
 import { router } from "@/lib/ai";
 import { asService } from "@/lib/db";
 import { detectDistrict, isKnownDistrict, zoneForDistrict, type Zone } from "@/lib/domain/districts";
 import { redact, restore } from "@/lib/domain/redact";
-import { extractRules, INTENTS, type ExtractedFields, type Intent, type Lang } from "@/lib/domain/rules-extractor";
+import { extractRules, type ExtractedFields, type Intent, type Lang } from "@/lib/domain/rules-extractor";
+import { MessageAgentSchema } from "./message-schema";
 import { logRun, type Check } from "./log";
 import { MESSAGE_AGENT_SYSTEM, messageAgentPrompt } from "./prompts";
-
-const nullableStr = z.string().trim().min(1).nullable().catch(null);
-
-export const MessageAgentSchema = z.object({
-  lang: z.enum(["bn", "en", "banglish"]),
-  intent: z.enum(INTENTS),
-  product_code: nullableStr,
-  color: nullableStr,
-  size: nullableStr,
-  qty: z.coerce.number().int().min(1).max(50).nullable().catch(null),
-  name: nullableStr,
-  address: nullableStr,
-  district: nullableStr,
-});
 
 export interface VariantMatch {
   variant_id: string;

@@ -5,11 +5,12 @@ const SHOTS = process.env.E2E_SHOTS;
 /** Section 6, end to end through the UI. Set AI_OFF=1 to run with all LLM providers disabled. */
 test("demo script end to end", async ({ page }) => {
   await page.goto("/demo-user");
-  if (process.env.AI_OFF === "1") {
-    await page.getByText("AI providers off").or(page.getByText("এআই বন্ধ")).click();
-  }
   const next = page.getByRole("button", { name: /Run next step|পরের ধাপ চালান/ });
   await expect(next).toBeEnabled({ timeout: 60_000 });
+  if (process.env.AI_OFF === "1") {
+    await page.getByRole("switch").click();
+    await expect(page.getByRole("switch")).toBeChecked();
+  }
 
   // 1 customer message
   await next.click();
