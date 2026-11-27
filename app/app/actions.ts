@@ -308,3 +308,21 @@ export async function switchShopAction(shopId: string) {
     return true;
   });
 }
+
+// ---------------- read model for the demo's seller panel ----------------
+export async function orderSnapshotAction(orderId: string) {
+  return act(async () => {
+    const ctx = await requireSeller();
+    const id = Uuid.parse(orderId);
+    return withShop(ctx, async (tx) => {
+      const [o] = await tx.query<{ order_no: string; status: string; total: number; advance_due: number; public_token: string }>(
+        "select order_no, status, total, advance_due, public_token from orders where id=$1", [id]);
+      if (!o) throw new UserError("Order not found");
+      const events = await tx.query<{ kind: string; label: string; actor_type: string; created_at: Date; meta: Record<string, unknown> }>(
+        "select kind, label, actor_type, created_at, meta from order_events where order_id=$1 order by created_at, id", [id]);
+      const [ship] = await tx.query<{ courier: string; tracking_no: string; status: string }>("select courier, tracking_no, status from shipments where order_id=$1 limit 1", [id]);
+      const sug = [...events].reverse().find((e) => e.kind === "courier_suggested");
+      return { ...o, events, shipment: ship ?? null, suggestion: sug ? { courier: String(sug.meta.courier), reason: sug.label.replace(/^Suggested courier — /, "") } : null };
+    });
+  });
+}

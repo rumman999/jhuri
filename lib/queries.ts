@@ -86,3 +86,24 @@ export async function listOrders(tx: Tx, shopId: string, opts: { status?: string
     [shopId, opts.status ?? null, opts.q ?? null, opts.limit ?? 200],
   );
 }
+
+export async function variantOptions(tx: Tx, shopId: string) {
+  const rows = await tx.query<{ id: string; code: string; title_en: string; color: string | null; size: string | null; price: number; available: number }>(
+    `select v.id, p.code, p.title_en, v.color, v.size, v.price, (v.stock_qty - v.reserved_qty) available
+     from variants v join products p on p.id=v.product_id where v.shop_id=$1 and p.status='active' order by p.code, v.color, v.size`,
+    [shopId],
+  );
+  return rows.map((r) => ({ id: r.id, code: r.code, price: r.price, available: r.available, label: [r.code, r.color, r.size].filter(Boolean).join(" · ") }));
+}
+
+export async function listConversations(tx: Tx, shopId: string) {
+  return tx.query<{ id: string; channel: string; handle: string; last_customer_msg_at: Date | null; last_body: string | null; last_dir: string | null; intent: string | null; has_order: boolean }>(
+    `select c.id, c.channel, c.handle, c.last_customer_msg_at,
+            (select body from messages m where m.conversation_id=c.id order by created_at desc limit 1) last_body,
+            (select direction from messages m where m.conversation_id=c.id order by created_at desc limit 1) last_dir,
+            (select intent from messages m where m.conversation_id=c.id and direction='in' and intent is not null order by created_at desc limit 1) intent,
+            exists (select 1 from orders o where o.conversation_id=c.id) has_order
+     from conversations c where c.shop_id=$1 order by c.last_customer_msg_at desc nulls last limit 100`,
+    [shopId],
+  );
+}
