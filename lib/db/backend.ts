@@ -32,10 +32,11 @@ export function migrationFiles(): string[] {
 
 async function applyClaims(q: (s: string, p?: unknown[]) => Promise<unknown>, claims: Claims | null) {
   if (!claims) return;
-  await q("select set_config('request.jwt.claims', $1, true)", [
+  // one round trip: claims + role (set_config('role', …, true) is equivalent to SET LOCAL ROLE)
+  await q("select set_config('request.jwt.claims', $1, true), set_config('role', $2, true)", [
     JSON.stringify({ sub: claims.sub, role: claims.role }),
+    claims.role,
   ]);
-  await q(`set local role ${claims.role}`);
 }
 
 async function createPostgres(url: string): Promise<Backend> {

@@ -26,7 +26,7 @@ export async function putUpload(shopId: string, bytes: Uint8Array, mime: string)
   if (url && key) {
     const r = await fetch(`${url}/storage/v1/object/uploads/${path}`, {
       method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": mime, "x-upsert": "false" },
+      headers: { authorization: `Bearer ${key}`, apikey: key, "content-type": mime, "x-upsert": "false" },
       body: Buffer.from(bytes),
     });
     stored = r.ok;
