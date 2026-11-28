@@ -24,7 +24,12 @@ REDACT = [
     (re.compile(r"[\w.+-]+@gmail\.com"), "<email>"),
     (re.compile(r"/tmp/claude-\d+/[^\s)`'\"]+"), "<scratchpad>"),
     (re.compile(r"/home/[a-z0-9_]+"), "~"),
+    # names of the author's other, unrelated local projects
+    (re.compile(r"NAB-Preg-AI[\w-]*|ScrollSense|\bstride\b|LocalPDF_Studio|Krishok_uiu|lsh26[\w-]*|codex-meetup|fin_fraud|facial_emotion_recognition|remove-watermark"), "<other project>"),
 ]
+
+# Turns unrelated to the project (local machine housekeeping) are left out of the public log.
+SKIP_PROMPTS = ("scan across my computer", "<bash-input> snap list", "The disk-cleanup entry")
 
 SYSTEM_PREFIXES = ("<task-notification>", "<bash-stdout>", "<system-reminder>")
 
@@ -62,7 +67,8 @@ def main(path: str):
                     cur["events"].append(("system", f"_System event: {kind}._"))
                 continue
             cur = {"time": d.get("timestamp", ""), "prompt": text, "events": []}
-            turns.append(cur)
+            if not text.startswith(SKIP_PROMPTS):
+                turns.append(cur)
         elif d.get("type") == "assistant" and cur and isinstance(content, list):
             for b in content:
                 if b.get("type") == "text" and b.get("text", "").strip():
