@@ -23,7 +23,7 @@ export default async function AdminPage() {
     members: await tx.query<{ shop: string; full_name: string; role: string }>(
       `select s.name shop, p.full_name, m.role from shop_members m join shops s on s.id=m.shop_id join profiles p on p.id=m.user_id where ${scope} order by s.name, m.role`),
     byKey: await tx.query<{ key: string; ok: number; fail: number; avg_ms: number | null }>(
-      `with a as (select r.shop_id, x->>'key' key, (x->>'ok')::boolean ok, (x->>'ms')::int ms from agent_runs r, jsonb_array_elements(r.attempts) x where not r.is_seed)
+      `with a as (select r.shop_id, x->>'key' key, (x->>'ok')::boolean ok, (x->>'ms')::int ms from agent_runs r, jsonb_array_elements(case when jsonb_typeof(r.attempts)='array' then r.attempts else '[]'::jsonb end) x where not r.is_seed)
        select key, count(*) filter (where ok)::int ok, count(*) filter (where not ok)::int fail, round(avg(ms) filter (where ok))::int avg_ms
        from a left join shops s on s.id=a.shop_id where s.id is null or ${scope} group by key order by key`),
     byTask: await tx.query<{ task: string; calls: number; none: number; provider: number; rules: number; avg_ms: number | null; seeded: number }>(
