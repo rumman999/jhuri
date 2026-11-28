@@ -72,4 +72,4 @@ supabase/migrations  schema, RLS, functions     lib/seed/  deterministic demo se
 tests/, e2e/         Vitest and Playwright       docs/      DECISIONS.md, MASTER_PROMPT.md
 ```
 
-See `docs/DECISIONS.md` for every default chosen during the build.
+See `docs/DECISIONS.md` for every default chosen during the build, and [`docs/conversation/`](docs/conversation/README.md) for every prompt given to Claude Code and its replies.
