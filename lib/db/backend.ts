@@ -47,6 +47,9 @@ async function createPostgres(url: string): Promise<Backend> {
     idle_timeout: 20,
     types: {
       bigint: { to: 20, from: [20], parse: (v: string) => Number(v), serialize: (v: number) => String(v) },
+      // callers pass jsonb params as JSON text (PGlite-compatible); don't JSON.stringify them twice
+      json: { to: 114, from: [114], parse: (v: string) => JSON.parse(v), serialize: (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v)) },
+      jsonb: { to: 3802, from: [3802], parse: (v: string) => JSON.parse(v), serialize: (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v)) },
     },
   });
   return {
